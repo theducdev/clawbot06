@@ -50,7 +50,7 @@
   </div>
 
 <script>
-const API='http://localhost:3000/api/v1';
+const API=`${location.protocol}//${location.hostname}:3000/api/v1`;
 let token='';
 function authHeaders(){return {'Content-Type':'application/json','Authorization':'Bearer '+token}}
 
