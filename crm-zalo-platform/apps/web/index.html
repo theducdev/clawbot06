@@ -1,87 +1,325 @@
 <!doctype html>
-<html>
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRM MVP UI</title>
+  <title>CRM MVP Console</title>
   <style>
-    body{font-family:Arial,sans-serif;max-width:980px;margin:20px auto;padding:0 12px}
-    .card{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}
-    input,button{padding:8px;margin:4px}
-    table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px}
-    .row{display:flex;gap:10px;flex-wrap:wrap}
-    .w{flex:1;min-width:280px}
+    :root{
+      --bg:#0b1020; --panel:#121a31; --panel-2:#1b2645; --text:#e8ecff; --muted:#9fb0e3;
+      --ok:#2dd4bf; --warn:#f59e0b; --err:#f87171; --line:#2f3d68; --brand:#60a5fa;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#080d1a,#0f1730);color:var(--text)}
+    .wrap{max-width:1200px;margin:24px auto;padding:0 14px}
+    .hero{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .title{font-size:24px;font-weight:700}
+    .badge{padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:12px}
+    .card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:14px;padding:12px}
+    .card h3{margin:0 0 10px 0;font-size:14px;color:#cfe0ff;text-transform:uppercase;letter-spacing:.04em}
+    input,select,button,textarea{width:100%;padding:9px 10px;border-radius:10px;border:1px solid #334371;background:#0e1731;color:var(--text);outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--brand)}
+    button{cursor:pointer;background:#1f3b77;border-color:#3857a0;font-weight:600}
+    button:hover{filter:brightness(1.06)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+    .tab{width:auto;padding:8px 12px;border-radius:999px;background:#111a35;border:1px solid #2f3d68;color:#b7c7f5}
+    .tab.active{background:#234792;color:#fff;border-color:#4d79d2}
+    .panel{display:none}
+    .panel.active{display:block}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{border-bottom:1px solid #2a3762;padding:8px 6px;text-align:left;vertical-align:top}
+    th{color:#b7c7f5;font-weight:600}
+    .status{padding:8px;border-radius:10px;background:#0f1b3b;border:1px dashed #2d4375;color:#a9bef2;min-height:40px;white-space:pre-wrap}
+    .ok{color:var(--ok)} .warn{color:var(--warn)} .err{color:var(--err)}
+    .kpi{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px}
+    .k{background:#0f1834;border:1px solid #2a3a67;border-radius:12px;padding:10px}
+    .k .n{font-size:22px;font-weight:700}
+    .k .l{font-size:12px;color:var(--muted)}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, monospace}
+    @media (max-width:960px){.grid{grid-template-columns:1fr}.kpi{grid-template-columns:1fr 1fr}}
   </style>
 </head>
 <body>
-  <h2>CRM MVP UI (Local)</h2>
-  <div class="card">
-    <h3>1) Login</h3>
-    <input id="email" value="admin@techlaai.com" />
-    <input id="password" value="Admin@123" type="password" />
-    <button onclick="login()">Login</button>
-    <div id="loginStatus"></div>
-  </div>
-
-  <div class="row">
-    <div class="card w">
-      <h3>2) Tạo khách hàng</h3>
-      <input id="c_code" placeholder="Mã KH" value="KHWEB001" />
-      <input id="c_name" placeholder="Tên" value="Khách Web" />
-      <input id="c_phone" placeholder="SĐT" value="0901111222" />
-      <button onclick="createCustomer()">Tạo KH</button>
-      <div id="customerStatus"></div>
+  <div class="wrap">
+    <div class="hero">
+      <div class="title">CRM MVP Console</div>
+      <div class="badge mono" id="apiBadge">API: loading...</div>
     </div>
 
-    <div class="card w">
-      <h3>3) Dashboard summary</h3>
-      <button onclick="loadSummary()">Load Summary</button>
-      <pre id="summary"></pre>
-    </div>
-  </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Auth</h3>
+        <label>Email</label>
+        <input id="email" value="admin@techlaai.com" />
+        <label>Password</label>
+        <input id="password" value="Admin@123" type="password" />
+        <div class="row" style="margin-top:8px">
+          <button onclick="login()">Login</button>
+          <button onclick="logout()">Logout</button>
+        </div>
+        <div class="status" id="authStatus" style="margin-top:8px">Chưa đăng nhập</div>
+      </div>
 
-  <div class="card">
-    <h3>4) Danh sách khách hàng</h3>
-    <button onclick="loadCustomers()">Load Customers</button>
-    <table>
-      <thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Phone</th></tr></thead>
-      <tbody id="customers"></tbody>
-    </table>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard', this)">Dashboard</button>
+          <button class="tab" data-tab="customers" onclick="switchTab('customers', this)">Customers</button>
+          <button class="tab" data-tab="orders" onclick="switchTab('orders', this)">Orders</button>
+          <button class="tab" data-tab="payments" onclick="switchTab('payments', this)">Payments</button>
+          <button class="tab" data-tab="zalo" onclick="switchTab('zalo', this)">Zalo Verify</button>
+          <button class="tab" data-tab="audits" onclick="switchTab('audits', this)">Audits</button>
+        </div>
+
+        <div id="dashboard" class="panel active">
+          <h3>Dashboard Summary</h3>
+          <div class="row" style="margin-bottom:8px">
+            <button onclick="loadSummary()">Load Summary</button>
+            <button onclick="loadAging()">Load Debt Aging</button>
+          </div>
+          <div class="kpi" id="kpiWrap"></div>
+          <h3 style="margin-top:12px">Debt Aging</h3>
+          <table><thead><tr><th>Bucket</th><th>Count</th><th>Total Outstanding</th></tr></thead><tbody id="agingBody"></tbody></table>
+        </div>
+
+        <div id="customers" class="panel">
+          <h3>Create Customer</h3>
+          <div class="row">
+            <input id="c_code" placeholder="Code (VD: KH1001)" />
+            <input id="c_name" placeholder="Tên khách hàng" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input id="c_phone" placeholder="SĐT" />
+            <input id="c_email" placeholder="Email (optional)" />
+          </div>
+          <button style="margin-top:8px" onclick="createCustomer()">Tạo khách hàng</button>
+          <h3 style="margin-top:12px">List Customers</h3>
+          <div class="row"><input id="c_query" placeholder="Search..." /><button onclick="loadCustomers()">Load</button></div>
+          <table><thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Phone</th></tr></thead><tbody id="customersBody"></tbody></table>
+        </div>
+
+        <div id="orders" class="panel">
+          <h3>Create Order</h3>
+          <div class="row">
+            <input id="o_customerId" placeholder="Customer ID" />
+            <input id="o_product" placeholder="Product name" value="SP-A" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input id="o_qty" type="number" value="1" />
+            <input id="o_price" type="number" value="100000" />
+          </div>
+          <button style="margin-top:8px" onclick="createOrder()">Tạo đơn hàng</button>
+          <h3 style="margin-top:12px">List Orders</h3>
+          <div class="row"><input id="o_status" placeholder="status optional" /><button onclick="loadOrders()">Load</button></div>
+          <table><thead><tr><th>ID</th><th>OrderNo</th><th>Customer</th><th>Status</th><th>Total</th><th>Debt</th></tr></thead><tbody id="ordersBody"></tbody></table>
+        </div>
+
+        <div id="payments" class="panel">
+          <h3>Create Payment</h3>
+          <div class="row">
+            <input id="p_customerId" placeholder="Customer ID" />
+            <input id="p_orderId" placeholder="Order ID" />
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input id="p_amount" type="number" value="50000" />
+            <select id="p_method"><option value="cash">cash</option><option value="bank_transfer">bank_transfer</option></select>
+          </div>
+          <button style="margin-top:8px" onclick="createPayment()">Tạo payment</button>
+          <h3 style="margin-top:12px">Debts</h3>
+          <button onclick="loadDebts()">Load Debts</button>
+          <table><thead><tr><th>ID</th><th>Order</th><th>Customer</th><th>Outstanding</th><th>Status</th></tr></thead><tbody id="debtsBody"></tbody></table>
+        </div>
+
+        <div id="zalo" class="panel">
+          <h3>Zalo Verify Flow</h3>
+          <div class="row">
+            <input id="z_user" placeholder="zaloUserId" value="zalo-user-001" />
+            <input id="z_customer" placeholder="customerId" />
+          </div>
+          <button style="margin-top:8px" onclick="zaloStart()">Start verify</button>
+          <div class="row" style="margin-top:8px">
+            <input id="z_otp" placeholder="OTP 6 số" />
+            <button onclick="zaloConfirm()">Confirm OTP</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button onclick="zaloLookupOrder()">Lookup Order Latest</button>
+            <button onclick="zaloLookupDebt()">Lookup Debt Summary</button>
+          </div>
+          <pre class="status" id="zaloStatus" style="margin-top:8px"></pre>
+        </div>
+
+        <div id="audits" class="panel">
+          <h3>Audit Logs</h3>
+          <button onclick="loadAudits()">Load Audits</button>
+          <table><thead><tr><th>Time</th><th>Action</th><th>Entity</th><th>Actor</th></tr></thead><tbody id="auditsBody"></tbody></table>
+        </div>
+
+        <h3 style="margin-top:12px">Console</h3>
+        <div class="status" id="console">Ready.</div>
+      </div>
+    </div>
   </div>
 
 <script>
-const API=`${location.protocol}//${location.hostname}:3000/api/v1`;
-let token='';
-function authHeaders(){return {'Content-Type':'application/json','Authorization':'Bearer '+token}}
+const API = `${location.protocol}//${location.hostname}:3000/api/v1`;
+document.getElementById('apiBadge').textContent = `API: ${API}`;
+let token = '';
 
-async function login(){
-  const res=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});
-  const data=await res.json();
-  token=data?.data?.accessToken||data?.accessToken||'';
-  loginStatus.textContent = token ? '✅ Login OK' : '❌ Login fail: '+JSON.stringify(data);
+function switchTab(name, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
 }
 
+function log(msg, type=''){ const c=document.getElementById('console'); c.innerHTML = `<span class="${type}">${msg}</span>`; }
+
+function getTokenFromResp(data){ return data?.data?.accessToken || data?.accessToken || ''; }
+function getItems(data){ return data?.items || data?.data?.items || []; }
+function headers(){ return {'Content-Type':'application/json','Authorization':'Bearer '+token}; }
+
+async function api(path, opts={}){
+  const res = await fetch(API+path, opts);
+  const txt = await res.text();
+  let data = {}; try{ data = JSON.parse(txt); } catch { data = {raw:txt}; }
+  if(!res.ok) throw new Error(`${res.status} ${JSON.stringify(data)}`);
+  return data;
+}
+
+async function login(){
+  try {
+    const data = await api('/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:email.value,password:password.value})});
+    token = getTokenFromResp(data);
+    authStatus.innerHTML = token ? '<span class="ok">✅ Login OK</span>' : '<span class="err">❌ Login failed</span>';
+    log('Đăng nhập thành công', 'ok');
+  } catch(e){ authStatus.innerHTML = `<span class="err">❌ ${e.message}</span>`; log('Login fail: '+e.message,'err'); }
+}
+
+function logout(){ token=''; authStatus.textContent='Đã logout'; }
+
 async function createCustomer(){
-  if(!token) return alert('Login trước');
-  const body={code:c_code.value,name:c_name.value,phone:c_phone.value};
-  const res=await fetch(API+'/customers',{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
-  const data=await res.json();
-  customerStatus.textContent = res.ok ? '✅ Created '+(data.code||data.data?.code) : '❌ '+JSON.stringify(data);
+  try {
+    const body = {code:c_code.value,name:c_name.value,phone:c_phone.value,email:c_email.value||undefined};
+    const data = await api('/customers', {method:'POST', headers:headers(), body:JSON.stringify(body)});
+    const x = data?.data || data;
+    c_customerId = x.id;
+    o_customerId.value = x.id; p_customerId.value = x.id; z_customer.value = x.id;
+    log(`Tạo customer OK: ${x.id}`, 'ok');
+    await loadCustomers();
+  } catch(e){ log('Create customer fail: '+e.message,'err'); }
 }
 
 async function loadCustomers(){
-  if(!token) return alert('Login trước');
-  const res=await fetch(API+'/customers',{headers:authHeaders()});
-  const data=await res.json();
-  const items=data.items||data.data?.items||[];
-  customers.innerHTML=items.map(i=>`<tr><td>${i.id}</td><td>${i.code}</td><td>${i.name}</td><td>${i.phone}</td></tr>`).join('');
+  try {
+    const q = c_query.value ? `?q=${encodeURIComponent(c_query.value)}` : '';
+    const data = await api('/customers'+q, {headers:headers()});
+    const items = getItems(data);
+    customersBody.innerHTML = items.map(i=>`<tr><td class="mono">${i.id}</td><td>${i.code}</td><td>${i.name}</td><td>${i.phone}</td></tr>`).join('');
+    log(`Loaded ${items.length} customers`, 'ok');
+  } catch(e){ log('Load customers fail: '+e.message,'err'); }
+}
+
+async function createOrder(){
+  try {
+    const body={customerId:o_customerId.value,items:[{productName:o_product.value,qty:Number(o_qty.value),unitPrice:Number(o_price.value)}]};
+    const data=await api('/orders',{method:'POST',headers:headers(),body:JSON.stringify(body)});
+    const order = data?.order || data?.data?.order;
+    p_orderId.value = order?.id || '';
+    log(`Tạo order OK: ${order?.orderNo || order?.id}`, 'ok');
+    await loadOrders();
+  } catch(e){ log('Create order fail: '+e.message,'err'); }
+}
+
+async function loadOrders(){
+  try {
+    const q = o_status.value ? `?status=${encodeURIComponent(o_status.value)}` : '';
+    const data = await api('/orders'+q,{headers:headers()});
+    const items = getItems(data);
+    ordersBody.innerHTML = items.map(i=>`<tr><td class="mono">${i.id}</td><td>${i.orderNo}</td><td>${i.customerId}</td><td>${i.status}</td><td>${i.totalAmount}</td><td>${i.debtAmount}</td></tr>`).join('');
+    log(`Loaded ${items.length} orders`, 'ok');
+  } catch(e){ log('Load orders fail: '+e.message,'err'); }
+}
+
+async function createPayment(){
+  try {
+    const body={customerId:p_customerId.value,orderId:p_orderId.value,amount:Number(p_amount.value),method:p_method.value};
+    await api('/payments',{method:'POST',headers:headers(),body:JSON.stringify(body)});
+    log('Tạo payment OK', 'ok');
+    await loadDebts(); await loadSummary();
+  } catch(e){ log('Create payment fail: '+e.message,'err'); }
+}
+
+async function loadDebts(){
+  try {
+    const data = await api('/debts',{headers:headers()});
+    const items = getItems(data);
+    debtsBody.innerHTML = items.map(i=>`<tr><td class="mono">${i.id}</td><td>${i.orderId}</td><td>${i.customerId}</td><td>${i.outstandingAmount}</td><td>${i.status}</td></tr>`).join('');
+    log(`Loaded ${items.length} debts`, 'ok');
+  } catch(e){ log('Load debts fail: '+e.message,'err'); }
 }
 
 async function loadSummary(){
-  if(!token) return alert('Login trước');
-  const res=await fetch(API+'/dashboard/summary',{headers:authHeaders()});
-  const data=await res.json();
-  summary.textContent=JSON.stringify(data,null,2);
+  try {
+    const data = await api('/dashboard/summary',{headers:headers()});
+    const x = data?.data || data;
+    kpiWrap.innerHTML = `
+      <div class="k"><div class="n">${x.totalDebt ?? 0}</div><div class="l">Total Debt</div></div>
+      <div class="k"><div class="n">${x.openDebtCount ?? 0}</div><div class="l">Open Debts</div></div>
+      <div class="k"><div class="n">${x.totalOrders ?? 0}</div><div class="l">Total Orders</div></div>
+      <div class="k"><div class="n">${x.deliveredOrders ?? 0}</div><div class="l">Delivered</div></div>`;
+    log('Loaded dashboard summary', 'ok');
+  } catch(e){ log('Summary fail: '+e.message,'err'); }
+}
+
+async function loadAging(){
+  try {
+    const data = await api('/dashboard/debt-aging',{headers:headers()});
+    const items = data?.buckets || data?.data?.buckets || [];
+    agingBody.innerHTML = items.map(i=>`<tr><td>${i.bucket}</td><td>${i.count}</td><td>${i.totalOutstanding}</td></tr>`).join('');
+    log('Loaded debt aging', 'ok');
+  } catch(e){ log('Aging fail: '+e.message,'err'); }
+}
+
+async function loadAudits(){
+  try {
+    const data = await api('/audits?limit=100',{headers:headers()});
+    const items = getItems(data);
+    auditsBody.innerHTML = items.map(i=>`<tr><td>${i.createdAt}</td><td>${i.action}</td><td>${i.entityType}:${i.entityId||''}</td><td>${i.actorUserId||''}</td></tr>`).join('');
+    log(`Loaded ${items.length} audits`, 'ok');
+  } catch(e){ log('Load audits fail: '+e.message,'err'); }
+}
+
+async function zaloStart(){
+  try {
+    const data = await api('/zalo/verify/start',{method:'POST',headers:headers(),body:JSON.stringify({zaloUserId:z_user.value,customerId:z_customer.value})});
+    zaloStatus.textContent = JSON.stringify(data,null,2);
+    log('Zalo verify start OK', 'ok');
+  } catch(e){ log('Zalo start fail: '+e.message,'err'); }
+}
+
+async function zaloConfirm(){
+  try {
+    const data = await api('/zalo/verify/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({zaloUserId:z_user.value,otp:z_otp.value})});
+    zaloStatus.textContent = JSON.stringify(data,null,2);
+    log('Zalo verify confirm OK', 'ok');
+  } catch(e){ log('Zalo confirm fail: '+e.message,'err'); }
+}
+
+async function zaloLookupOrder(){
+  try {
+    const data = await api(`/zalo/lookup/order-latest?zaloUserId=${encodeURIComponent(z_user.value)}`);
+    zaloStatus.textContent = JSON.stringify(data,null,2);
+    log('Zalo lookup order OK', 'ok');
+  } catch(e){ log('Zalo lookup order fail: '+e.message,'err'); }
+}
+
+async function zaloLookupDebt(){
+  try {
+    const data = await api(`/zalo/lookup/debt-summary?zaloUserId=${encodeURIComponent(z_user.value)}`);
+    zaloStatus.textContent = JSON.stringify(data,null,2);
+    log('Zalo lookup debt OK', 'ok');
+  } catch(e){ log('Zalo lookup debt fail: '+e.message,'err'); }
 }
 </script>
 </body>
