@@ -66,3 +66,5 @@ Local web UI MVP:
 - Run: `python3 -m http.server 5173 --directory /home/techla/.openclaw/workspace/crm-zalo-platform/apps/web`
 - Open: `http://localhost:5173` hoặc `http://<LAN_IP>:5173`
 - Features: Login, Customers, Orders, Payments, Debts, Dashboard, Zalo verify flow, Audits
+- Demo data: preloaded in memory (KH001..KH003) for instant testing
+- PostgreSQL seed: `npm run seed:api`
