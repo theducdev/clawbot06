@@ -31,8 +31,18 @@ npm run dev:api
 - `POST /api/v1/payments`
 - `GET /api/v1/debts`
 
+Persistence mode:
+- Mặc định: in-memory
+- Nếu set `DATABASE_URL`: dùng PostgreSQL cho customer/order/debt/payment
+
+DB setup (dev):
+```bash
+docker compose -f infra/docker/docker-compose.dev.yml up -d
+export DATABASE_URL=postgres://crm:crm@localhost:5432/crm_zalo
+npm run migrate:api
+```
+
 Next coding chunk:
-- PostgreSQL + migrations (replace in-memory store)
 - Aging report API
 - Zalo webhook skeleton
 - Audit log persistence
