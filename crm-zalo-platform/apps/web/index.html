@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM MVP UI</title>
+  <style>
+    body{font-family:Arial,sans-serif;max-width:980px;margin:20px auto;padding:0 12px}
+    .card{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}
+    input,button{padding:8px;margin:4px}
+    table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:6px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .w{flex:1;min-width:280px}
+  </style>
+</head>
+<body>
+  <h2>CRM MVP UI (Local)</h2>
+  <div class="card">
+    <h3>1) Login</h3>
+    <input id="email" value="admin@techlaai.com" />
+    <input id="password" value="Admin@123" type="password" />
+    <button onclick="login()">Login</button>
+    <div id="loginStatus"></div>
+  </div>
+
+  <div class="row">
+    <div class="card w">
+      <h3>2) Tạo khách hàng</h3>
+      <input id="c_code" placeholder="Mã KH" value="KHWEB001" />
+      <input id="c_name" placeholder="Tên" value="Khách Web" />
+      <input id="c_phone" placeholder="SĐT" value="0901111222" />
+      <button onclick="createCustomer()">Tạo KH</button>
+      <div id="customerStatus"></div>
+    </div>
+
+    <div class="card w">
+      <h3>3) Dashboard summary</h3>
+      <button onclick="loadSummary()">Load Summary</button>
+      <pre id="summary"></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>4) Danh sách khách hàng</h3>
+    <button onclick="loadCustomers()">Load Customers</button>
+    <table>
+      <thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Phone</th></tr></thead>
+      <tbody id="customers"></tbody>
+    </table>
+  </div>
+
+<script>
+const API='http://localhost:3000/api/v1';
+let token='';
+function authHeaders(){return {'Content-Type':'application/json','Authorization':'Bearer '+token}}
+
+async function login(){
+  const res=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});
+  const data=await res.json();
+  token=data?.data?.accessToken||data?.accessToken||'';
+  loginStatus.textContent = token ? '✅ Login OK' : '❌ Login fail: '+JSON.stringify(data);
+}
+
+async function createCustomer(){
+  if(!token) return alert('Login trước');
+  const body={code:c_code.value,name:c_name.value,phone:c_phone.value};
+  const res=await fetch(API+'/customers',{method:'POST',headers:authHeaders(),body:JSON.stringify(body)});
+  const data=await res.json();
+  customerStatus.textContent = res.ok ? '✅ Created '+(data.code||data.data?.code) : '❌ '+JSON.stringify(data);
+}
+
+async function loadCustomers(){
+  if(!token) return alert('Login trước');
+  const res=await fetch(API+'/customers',{headers:authHeaders()});
+  const data=await res.json();
+  const items=data.items||data.data?.items||[];
+  customers.innerHTML=items.map(i=>`<tr><td>${i.id}</td><td>${i.code}</td><td>${i.name}</td><td>${i.phone}</td></tr>`).join('');
+}
+
+async function loadSummary(){
+  if(!token) return alert('Login trước');
+  const res=await fetch(API+'/dashboard/summary',{headers:authHeaders()});
+  const data=await res.json();
+  summary.textContent=JSON.stringify(data,null,2);
+}
+</script>
+</body>
+</html>

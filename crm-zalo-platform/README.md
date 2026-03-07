@@ -60,3 +60,8 @@ Hardening baseline added:
 
 Current next step:
 - TESTER executes QA handoff checklist and returns Go/No-Go.
+
+Local web UI MVP:
+- File: `apps/web/index.html`
+- Run: `python3 -m http.server 5173 --directory /home/techla/.openclaw/workspace/crm-zalo-platform/apps/web`
+- Open: `http://localhost:5173`
