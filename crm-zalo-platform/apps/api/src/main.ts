@@ -9,6 +9,8 @@ import { zaloEvents } from './zalo-store.js';
 import { auditFromRequest, listAudits } from './audit.js';
 import { confirmVerification, getVerifiedCustomer, startVerification } from './zalo-verify.js';
 import { getDebtSummaryByCustomer, getLatestOrderByCustomer } from './query.js';
+import { rateLimit } from './rate-limit.js';
+import { fail, ok } from './http.js';
 
 const app = express();
 app.use(express.json());
@@ -22,15 +24,15 @@ const loginSchema = z.object({
   password: z.string().min(6),
 });
 
-app.post('/api/v1/auth/login', (req, res) => {
+app.post('/api/v1/auth/login', rateLimit({ windowMs: 60_000, max: 20 }), (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: 'Invalid payload' });
+  if (!parsed.success) return fail(res, 400, 'INVALID_PAYLOAD', 'Invalid payload', parsed.error.issues);
 
   const user = users.find((u) => u.email === parsed.data.email && u.password === parsed.data.password);
-  if (!user) return res.status(401).json({ message: 'Invalid credentials' });
+  if (!user) return fail(res, 401, 'INVALID_CREDENTIALS', 'Invalid credentials');
 
   const accessToken = signToken({ sub: user.id, email: user.email, role: user.role });
-  return res.json({
+  return ok(res, {
     accessToken,
     user: { id: user.id, email: user.email, name: user.name, role: user.role },
   });
@@ -249,14 +251,14 @@ app.get('/api/v1/webhooks/zalo', (req, res) => {
   return res.status(403).json({ message: 'Webhook verification failed' });
 });
 
-app.post('/api/v1/webhooks/zalo', (req, res) => {
+app.post('/api/v1/webhooks/zalo', rateLimit({ windowMs: 60_000, max: 120 }), (req, res) => {
   const event = {
     id: `ze-${Date.now()}`,
     receivedAt: new Date().toISOString(),
     payload: req.body,
   };
   zaloEvents.push(event);
-  return res.status(200).json({ received: true, eventId: event.id });
+  return ok(res, { received: true, eventId: event.id });
 });
 
 const zaloVerifyStartSchema = z.object({
@@ -282,13 +284,13 @@ const zaloVerifyConfirmSchema = z.object({
   otp: z.string().length(6),
 });
 
-app.post('/api/v1/zalo/verify/confirm', (req, res) => {
+app.post('/api/v1/zalo/verify/confirm', rateLimit({ windowMs: 60_000, max: 30 }), (req, res) => {
   const parsed = zaloVerifyConfirmSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: 'Invalid payload', issues: parsed.error.issues });
+  if (!parsed.success) return fail(res, 400, 'INVALID_PAYLOAD', 'Invalid payload', parsed.error.issues);
 
   const result = confirmVerification(parsed.data.zaloUserId, parsed.data.otp);
-  if (!result.ok) return res.status(400).json({ verified: false, reason: result.reason });
-  return res.json({ verified: true });
+  if (!result.ok) return fail(res, 400, 'VERIFY_FAILED', 'Verification failed', { reason: result.reason });
+  return ok(res, { verified: true });
 });
 
 app.get('/api/v1/zalo/lookup/order-latest', async (req, res) => {

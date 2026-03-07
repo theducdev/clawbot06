@@ -8,6 +8,7 @@
   "scripts": {
     "dev:api": "npm --workspace @crm/api run dev",
     "build:api": "npm --workspace @crm/api run build",
-    "migrate:api": "npm --workspace @crm/api run migrate"
+    "migrate:api": "npm --workspace @crm/api run migrate",
+    "seed:api": "npm --workspace @crm/api run seed"
   }
 }

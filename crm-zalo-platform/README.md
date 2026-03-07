@@ -50,9 +50,13 @@ DB setup (dev):
 docker compose -f infra/docker/docker-compose.dev.yml up -d
 export DATABASE_URL=postgres://crm:crm@localhost:5432/crm_zalo
 npm run migrate:api
+npm run seed:api
 ```
 
+Hardening baseline added:
+- Basic rate-limit for login, Zalo webhook, verify-confirm
+- Standard response helpers (`success/error` envelope)
+- Seed script for test data
+
 Next coding chunk:
-- Aging report API
-- Zalo webhook skeleton
-- Audit log persistence
+- QA handoff pack + API test collection + release candidate notes
