@@ -9,14 +9,17 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const sqlPath = path.resolve(process.cwd(), '../../infra/db/migrations/001_init.sql');
-const sql = fs.readFileSync(sqlPath, 'utf-8');
+const migrationDir = path.resolve(process.cwd(), '../../infra/db/migrations');
+const files = fs.readdirSync(migrationDir).filter((f) => f.endsWith('.sql')).sort();
 
 const pool = new Pool({ connectionString });
 
 (async () => {
-  await pool.query(sql);
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(migrationDir, file), 'utf-8');
+    await pool.query(sql);
+    // eslint-disable-next-line no-console
+    console.log(`Applied ${file}`);
+  }
   await pool.end();
-  // eslint-disable-next-line no-console
-  console.log('Migration 001_init.sql applied');
 })();

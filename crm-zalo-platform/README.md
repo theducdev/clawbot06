@@ -31,6 +31,8 @@ npm run dev:api
 - `POST /api/v1/payments`
 - `GET /api/v1/debts`
 - `GET /api/v1/dashboard/debt-aging`
+- `GET /api/v1/dashboard/summary`
+- `GET /api/v1/audits`
 - `GET /api/v1/webhooks/zalo` (verify)
 - `POST /api/v1/webhooks/zalo` (ingest)
 - `GET /api/v1/zalo/events`

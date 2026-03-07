@@ -6,6 +6,7 @@ import type { OrderItemInput, OrderStatus } from './order-types.js';
 import { applyPayment, createCustomer, createOrderWithDebt, isPgEnabled, listCustomers, listDebts, listOrders } from './persistence.js';
 import { getDebtAging } from './aging.js';
 import { zaloEvents } from './zalo-store.js';
+import { auditFromRequest, listAudits } from './audit.js';
 
 const app = express();
 app.use(express.json());
@@ -63,6 +64,7 @@ app.post('/api/v1/customers', authGuard, roleGuard(['admin', 'sales']), async (r
   const customer = { id: `c-${Date.now()}`, ...parsed.data, createdAt: now, updatedAt: now };
   try {
     await createCustomer(customer);
+    await auditFromRequest(req, 'customer.create', 'customer', customer.id, { code: customer.code, name: customer.name });
     return res.status(201).json(customer);
   } catch (e: any) {
     if (String(e?.message || '').includes('duplicate') || String(e?.code || '') === '23505') {
@@ -138,10 +140,11 @@ app.post('/api/v1/orders', authGuard, roleGuard(['admin', 'sales']), async (req,
   };
 
   await createOrderWithDebt(order, debt);
+  await auditFromRequest(req, 'order.create', 'order', order.id, { orderNo: order.orderNo, customerId: order.customerId, totalAmount: order.totalAmount });
   return res.status(201).json({ order, debt });
 });
 
-app.patch('/api/v1/orders/:id/status', authGuard, roleGuard(['admin', 'sales', 'cs']), (req, res) => {
+app.patch('/api/v1/orders/:id/status', authGuard, roleGuard(['admin', 'sales', 'cs']), async (req, res) => {
   const parsed = statusSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Invalid payload', issues: parsed.error.issues });
 
@@ -161,6 +164,7 @@ app.patch('/api/v1/orders/:id/status', authGuard, roleGuard(['admin', 'sales', '
 
   order.status = parsed.data.status;
   order.updatedAt = new Date().toISOString();
+  await auditFromRequest(req, 'order.status.update', 'order', order.id, { status: order.status });
   return res.json(order);
 });
 
@@ -186,6 +190,7 @@ app.post('/api/v1/payments', authGuard, roleGuard(['admin', 'accounting']), asyn
 
   try {
     const { order, debt } = await applyPayment(payment);
+    await auditFromRequest(req, 'payment.create', 'payment', payment.id, { orderId: payment.orderId, customerId: payment.customerId, amount: payment.amount });
     return res.status(201).json({ payment, order, debt, source: isPgEnabled ? 'postgres' : 'memory' });
   } catch (e: any) {
     const msg = String(e?.message || '');
@@ -204,6 +209,30 @@ app.get('/api/v1/debts', authGuard, roleGuard(['admin', 'accounting']), async (_
 app.get('/api/v1/dashboard/debt-aging', authGuard, roleGuard(['admin', 'accounting']), async (_req, res) => {
   const buckets = await getDebtAging();
   return res.json({ buckets, source: isPgEnabled ? 'postgres' : 'memory' });
+});
+
+app.get('/api/v1/dashboard/summary', authGuard, roleGuard(['admin', 'accounting', 'sales']), async (_req, res) => {
+  const debtItems = await listDebts();
+  const orderItems = await listOrders();
+
+  const totalDebt = debtItems.reduce((s, d) => s + d.outstandingAmount, 0);
+  const openDebtCount = debtItems.filter((d) => d.status === 'open').length;
+  const totalOrders = orderItems.length;
+  const deliveredOrders = orderItems.filter((o) => o.status === 'delivered').length;
+
+  return res.json({
+    totalDebt: Number(totalDebt.toFixed(2)),
+    openDebtCount,
+    totalOrders,
+    deliveredOrders,
+    source: isPgEnabled ? 'postgres' : 'memory',
+  });
+});
+
+app.get('/api/v1/audits', authGuard, roleGuard(['admin']), async (req, res) => {
+  const limit = req.query.limit ? Number(req.query.limit) : 100;
+  const items = await listAudits(Number.isFinite(limit) ? Math.max(1, Math.min(500, limit)) : 100);
+  return res.json({ items, total: items.length, source: isPgEnabled ? 'postgres' : 'memory' });
 });
 
 app.get('/api/v1/webhooks/zalo', (req, res) => {
