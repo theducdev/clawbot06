@@ -9,7 +9,7 @@ Last updated: _manually updated by coordinator_
 
 | Task ID | Title | Priority | Current Stage | Owner | Status | Updated At |
 |---|---|---|---|---|---|---|
-| IT-20260307-001 | CRM quản lý đơn hàng & công nợ + chatbot Zalo | P1 | DEV | DEV | IN_PROGRESS | 2026-03-07 09:30 UTC |
+| IT-20260307-001 | CRM quản lý đơn hàng & công nợ + chatbot Zalo | P1 | TEST | TESTER | IN_PROGRESS | 2026-03-07 09:32 UTC |
 
 ## Stage Legend
 - **INTAKE**: PM received request
