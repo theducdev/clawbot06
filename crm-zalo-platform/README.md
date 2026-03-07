@@ -25,9 +25,14 @@ npm run dev:api
 - `GET /api/v1/customers?q=`
 - `POST /api/v1/customers`
 - `PATCH /api/v1/customers/:id`
+- `GET /api/v1/orders?status=&customerId=`
+- `POST /api/v1/orders`
+- `PATCH /api/v1/orders/:id/status`
+- `POST /api/v1/payments`
+- `GET /api/v1/debts`
 
 Next coding chunk:
-- Orders + debt skeleton
-- Payments flow
+- PostgreSQL + migrations (replace in-memory store)
+- Aging report API
+- Zalo webhook skeleton
 - Audit log persistence
-- PostgreSQL + migrations

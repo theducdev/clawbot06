@@ -1,4 +1,5 @@
 import type { Customer, User } from './types.js';
+import type { Debt, Order, Payment } from './order-types.js';
 
 export const users: User[] = [
   {
@@ -18,3 +19,6 @@ export const users: User[] = [
 ];
 
 export const customers: Customer[] = [];
+export const orders: Order[] = [];
+export const debts: Debt[] = [];
+export const payments: Payment[] = [];
