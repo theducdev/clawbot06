@@ -30,6 +30,10 @@ npm run dev:api
 - `PATCH /api/v1/orders/:id/status`
 - `POST /api/v1/payments`
 - `GET /api/v1/debts`
+- `GET /api/v1/dashboard/debt-aging`
+- `GET /api/v1/webhooks/zalo` (verify)
+- `POST /api/v1/webhooks/zalo` (ingest)
+- `GET /api/v1/zalo/events`
 
 Persistence mode:
 - Mặc định: in-memory

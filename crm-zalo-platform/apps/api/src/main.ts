@@ -4,6 +4,8 @@ import { authGuard, roleGuard, signToken, type AuthedRequest } from './auth.js';
 import { customers, debts, orders, payments, users } from './store.js';
 import type { OrderItemInput, OrderStatus } from './order-types.js';
 import { applyPayment, createCustomer, createOrderWithDebt, isPgEnabled, listCustomers, listDebts, listOrders } from './persistence.js';
+import { getDebtAging } from './aging.js';
+import { zaloEvents } from './zalo-store.js';
 
 const app = express();
 app.use(express.json());
@@ -197,6 +199,37 @@ app.post('/api/v1/payments', authGuard, roleGuard(['admin', 'accounting']), asyn
 app.get('/api/v1/debts', authGuard, roleGuard(['admin', 'accounting']), async (_req, res) => {
   const data = await listDebts();
   return res.json({ items: data, total: data.length, source: isPgEnabled ? 'postgres' : 'memory' });
+});
+
+app.get('/api/v1/dashboard/debt-aging', authGuard, roleGuard(['admin', 'accounting']), async (_req, res) => {
+  const buckets = await getDebtAging();
+  return res.json({ buckets, source: isPgEnabled ? 'postgres' : 'memory' });
+});
+
+app.get('/api/v1/webhooks/zalo', (req, res) => {
+  const mode = String(req.query['hub.mode'] || '');
+  const verifyToken = String(req.query['hub.verify_token'] || '');
+  const challenge = String(req.query['hub.challenge'] || '');
+  const expected = process.env.ZALO_VERIFY_TOKEN || 'dev-zalo-verify-token';
+
+  if (mode === 'subscribe' && verifyToken === expected) {
+    return res.status(200).send(challenge || 'ok');
+  }
+  return res.status(403).json({ message: 'Webhook verification failed' });
+});
+
+app.post('/api/v1/webhooks/zalo', (req, res) => {
+  const event = {
+    id: `ze-${Date.now()}`,
+    receivedAt: new Date().toISOString(),
+    payload: req.body,
+  };
+  zaloEvents.push(event);
+  return res.status(200).json({ received: true, eventId: event.id });
+});
+
+app.get('/api/v1/zalo/events', authGuard, roleGuard(['admin', 'cs']), (_req, res) => {
+  return res.json({ items: zaloEvents.slice(-100).reverse(), total: zaloEvents.length });
 });
 
 const port = Number(process.env.PORT || 3000);
