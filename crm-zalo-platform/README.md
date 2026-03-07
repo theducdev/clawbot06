@@ -58,5 +58,5 @@ Hardening baseline added:
 - Standard response helpers (`success/error` envelope)
 - Seed script for test data
 
-Next coding chunk:
-- QA handoff pack + API test collection + release candidate notes
+Current next step:
+- TESTER executes QA handoff checklist and returns Go/No-Go.

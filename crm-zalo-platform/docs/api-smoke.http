@@ -1,0 +1,50 @@
+### login
+POST http://localhost:3000/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@techlaai.com",
+  "password": "Admin@123"
+}
+
+### health
+GET http://localhost:3000/health
+
+### list customers (set token)
+GET http://localhost:3000/api/v1/customers
+Authorization: Bearer {{token}}
+
+### create customer
+POST http://localhost:3000/api/v1/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "KH100",
+  "name": "Khach Hang 100",
+  "phone": "0909000100"
+}
+
+### create order
+POST http://localhost:3000/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customerId": "c-seed-001",
+  "items": [
+    {"productName": "SP A", "qty": 1, "unitPrice": 200000}
+  ]
+}
+
+### list debts
+GET http://localhost:3000/api/v1/debts
+Authorization: Bearer {{token}}
+
+### debt aging
+GET http://localhost:3000/api/v1/dashboard/debt-aging
+Authorization: Bearer {{token}}
+
+### summary
+GET http://localhost:3000/api/v1/dashboard/summary
+Authorization: Bearer {{token}}
