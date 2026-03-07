@@ -7,6 +7,8 @@ import { applyPayment, createCustomer, createOrderWithDebt, isPgEnabled, listCus
 import { getDebtAging } from './aging.js';
 import { zaloEvents } from './zalo-store.js';
 import { auditFromRequest, listAudits } from './audit.js';
+import { confirmVerification, getVerifiedCustomer, startVerification } from './zalo-verify.js';
+import { getDebtSummaryByCustomer, getLatestOrderByCustomer } from './query.js';
 
 const app = express();
 app.use(express.json());
@@ -255,6 +257,60 @@ app.post('/api/v1/webhooks/zalo', (req, res) => {
   };
   zaloEvents.push(event);
   return res.status(200).json({ received: true, eventId: event.id });
+});
+
+const zaloVerifyStartSchema = z.object({
+  zaloUserId: z.string().min(3),
+  customerId: z.string().min(1),
+});
+
+app.post('/api/v1/zalo/verify/start', authGuard, roleGuard(['admin', 'cs']), async (req, res) => {
+  const parsed = zaloVerifyStartSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid payload', issues: parsed.error.issues });
+
+  const customerList = await listCustomers();
+  const customer = customerList.find((c) => c.id === parsed.data.customerId);
+  if (!customer) return res.status(404).json({ message: 'Customer not found' });
+
+  const result = startVerification(parsed.data.zaloUserId, parsed.data.customerId);
+  await auditFromRequest(req, 'zalo.verify.start', 'zalo_verify', parsed.data.zaloUserId, { customerId: parsed.data.customerId });
+  return res.json({ started: true, ...result });
+});
+
+const zaloVerifyConfirmSchema = z.object({
+  zaloUserId: z.string().min(3),
+  otp: z.string().length(6),
+});
+
+app.post('/api/v1/zalo/verify/confirm', (req, res) => {
+  const parsed = zaloVerifyConfirmSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid payload', issues: parsed.error.issues });
+
+  const result = confirmVerification(parsed.data.zaloUserId, parsed.data.otp);
+  if (!result.ok) return res.status(400).json({ verified: false, reason: result.reason });
+  return res.json({ verified: true });
+});
+
+app.get('/api/v1/zalo/lookup/order-latest', async (req, res) => {
+  const zaloUserId = String(req.query.zaloUserId || '');
+  if (!zaloUserId) return res.status(400).json({ message: 'zaloUserId is required' });
+
+  const customerId = getVerifiedCustomer(zaloUserId);
+  if (!customerId) return res.status(403).json({ message: 'Not verified' });
+
+  const order = await getLatestOrderByCustomer(customerId);
+  return res.json({ verified: true, customerId, order });
+});
+
+app.get('/api/v1/zalo/lookup/debt-summary', async (req, res) => {
+  const zaloUserId = String(req.query.zaloUserId || '');
+  if (!zaloUserId) return res.status(400).json({ message: 'zaloUserId is required' });
+
+  const customerId = getVerifiedCustomer(zaloUserId);
+  if (!customerId) return res.status(403).json({ message: 'Not verified' });
+
+  const debt = await getDebtSummaryByCustomer(customerId);
+  return res.json({ verified: true, customerId, debt });
 });
 
 app.get('/api/v1/zalo/events', authGuard, roleGuard(['admin', 'cs']), (_req, res) => {

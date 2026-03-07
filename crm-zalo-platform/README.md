@@ -35,6 +35,10 @@ npm run dev:api
 - `GET /api/v1/audits`
 - `GET /api/v1/webhooks/zalo` (verify)
 - `POST /api/v1/webhooks/zalo` (ingest)
+- `POST /api/v1/zalo/verify/start`
+- `POST /api/v1/zalo/verify/confirm`
+- `GET /api/v1/zalo/lookup/order-latest?zaloUserId=`
+- `GET /api/v1/zalo/lookup/debt-summary?zaloUserId=`
 - `GET /api/v1/zalo/events`
 
 Persistence mode:
