@@ -1,0 +1,12 @@
+{
+  "name": "crm-zalo-platform",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @crm/api run dev",
+    "build:api": "npm --workspace @crm/api run build"
+  }
+}
